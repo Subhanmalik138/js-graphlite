@@ -72,7 +72,7 @@ class Graph {
       }
       if (this.nodes.has(id)) throw new ValidationError(`node "${id}" already exists`);
     }
-    const nodeId = id ?? `n${this._nextNodeId++}`;
+    const nodeId = id ?? this._nextAutoId(this.nodes, 'n', '_nextNodeId');
     const node = {
       id: nodeId,
       labels: new Set(validateLabels(labels)),
@@ -160,7 +160,7 @@ class Graph {
       }
       if (this.edges.has(id)) throw new ValidationError(`edge "${id}" already exists`);
     }
-    const edgeId = id ?? `e${this._nextEdgeId++}`;
+    const edgeId = id ?? this._nextAutoId(this.edges, 'e', '_nextEdgeId');
     const edge = {
       id: edgeId,
       type,
@@ -272,6 +272,15 @@ class Graph {
   }
 
   // -- internals -----------------------------------------------------------
+
+  _nextAutoId(map, prefix, counterKey) {
+    // Skip ids that already exist: replayed snapshots and user-supplied ids
+    // can both sit ahead of the counter, and an auto id must never overwrite
+    // an existing node or edge.
+    let id = `${prefix}${this[counterKey]++}`;
+    while (map.has(id)) id = `${prefix}${this[counterKey]++}`;
+    return id;
+  }
 
   _publicNode(node) {
     return { id: node.id, labels: [...node.labels], properties: { ...node.properties } };
